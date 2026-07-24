@@ -1,0 +1,6 @@
+{
+  "name": "교실 양방향 퀴즈쇼",
+  "description": "교실에서 사용할 수 있는 로컬 스토리지 기반의 양방향 퀴즈쇼 및 랜덤 뽑기 프로그램",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

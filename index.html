@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>퀴즈쇼 - 학생 화면</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body { font-family: 'Pretendard', sans-serif; }
+  </style>
+</head>
+<body class="bg-[#EBF3FF] min-h-screen flex flex-col items-center justify-center p-8 text-[#2D3436]">
+  
+  <!-- 상단: 퀴즈 문제와 정답 -->
+  <div class="flex-1 flex flex-col items-center justify-center w-full max-w-5xl text-center">
+    <h1 id="question-display" class="text-5xl md:text-7xl font-extrabold text-[#4D96FF] mb-10 leading-tight break-keep shadow-[0_10px_25px_rgba(0,0,0,0.05)] bg-white p-12 rounded-[24px] w-full border border-[rgba(0,0,0,0.05)] min-h-[300px] flex items-center justify-center">
+      대기 중...
+    </h1>
+    <div class="h-32 flex items-center justify-center">
+      <h2 id="answer-display" class="text-6xl md:text-8xl font-extrabold text-[#6BCB77] hidden transform transition-all duration-500 bg-[#E7F9ED] rounded-[50px] border-2 border-dashed border-[#6BCB77] px-12 py-4">
+        정답
+      </h2>
+    </div>
+  </div>
+
+  <!-- 하단: 컨트롤 및 발표자 뽑기 -->
+  <div class="w-full max-w-4xl bg-white p-8 rounded-[24px] shadow-[0_10px_20px_rgba(0,0,0,0.08)] border border-[rgba(0,0,0,0.05)] flex flex-col items-center gap-6 mt-8">
+    <div class="flex gap-4">
+      <button onclick="pickRandom()" class="px-10 py-5 bg-[#FF6B6B] hover:opacity-90 text-white text-2xl font-bold rounded-[16px] shadow-[0_4px_10px_rgba(255,107,107,0.3)] transition-all">
+        🎲 발표자 뽑기
+      </button>
+      <button onclick="showAnswer()" class="px-10 py-5 bg-[#FFD93D] hover:opacity-90 text-[#2D3436] text-2xl font-bold rounded-[16px] shadow-md transition-all">
+        💡 정답 보기
+      </button>
+    </div>
+    
+    <div class="h-24 flex items-center justify-center mt-2 w-full">
+      <div id="speaker-display" class="text-5xl font-bold text-[#64748B] transition-transform duration-300">
+        <!-- 뽑힌 이름 표시 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 초기 로드 시 상태 복원
+    window.onload = () => {
+      const stateStr = localStorage.getItem('quiz_current_state');
+      if(stateStr) {
+        updateScreen(JSON.parse(stateStr));
+      }
+    };
+
+    // 로컬스토리지 변경 감지
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'quiz_current_state') {
+        updateScreen(JSON.parse(e.newValue));
+      }
+    });
+
+    function updateScreen(state) {
+      document.getElementById('question-display').innerText = state.question || '대기 중...';
+      document.getElementById('answer-display').innerText = state.answer || '';
+      document.getElementById('answer-display').classList.add('hidden');
+    }
+
+    // 발표자 랜덤 뽑기 애니메이션
+    function pickRandom() {
+      const studentsStr = localStorage.getItem('quiz_students');
+      const students = studentsStr ? JSON.parse(studentsStr) : [];
+      
+      if (students.length === 0) {
+        alert('관리자 화면에서 명단을 먼저 등록해주세요.');
+        return;
+      }
+
+      const display = document.getElementById('speaker-display');
+      display.classList.remove('text-[#FF6B6B]', 'bg-[#FFD93D]', 'shadow-[inset_0_-4px_0_rgba(0,0,0,0.1)]', 'rounded-[16px]', 'px-8', 'py-3', 'scale-125');
+      
+      let ticks = 0;
+      const maxTicks = 20; // 2초 (100ms * 20)
+      
+      const interval = setInterval(() => {
+        const randomName = students[Math.floor(Math.random() * students.length)].name;
+        display.innerText = randomName;
+        ticks++;
+        
+        if (ticks >= maxTicks) {
+          clearInterval(interval);
+          // 최종 1명 선택
+          const finalName = students[Math.floor(Math.random() * students.length)].name;
+          display.innerText = "🎉 " + finalName + " 🎉";
+          display.classList.add('text-[#FF6B6B]', 'bg-[#FFD93D]', 'shadow-[inset_0_-4px_0_rgba(0,0,0,0.1)]', 'rounded-[16px]', 'px-8', 'py-3', 'scale-125');
+          
+          // 가벼운 폭죽 효과
+          confetti({ particleCount: 60, spread: 70, origin: { y: 0.8 } });
+        }
+      }, 100);
+    }
+
+    // 정답 보기 및 화려한 폭죽
+    function showAnswer() {
+      const ansElem = document.getElementById('answer-display');
+      if(ansElem.innerText.trim() === '') return;
+      
+      ansElem.classList.remove('hidden');
+      
+      const duration = 2000;
+      const end = Date.now() + duration;
+
+      (function frame() {
+        confetti({
+          particleCount: 5,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0 },
+          colors: ['#4f46e5', '#a855f7', '#ef4444', '#22c55e', '#f59e0b', '#ec4899']
+        });
+        confetti({
+          particleCount: 5,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1 },
+          colors: ['#4f46e5', '#a855f7', '#ef4444', '#22c55e', '#f59e0b', '#ec4899']
+        });
+
+        if (Date.now() < end) {
+          requestAnimationFrame(frame);
+        }
+      }());
+    }
+  </script>
+</body>
+</html>
+

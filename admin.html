@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>퀴즈쇼 - 관리자 화면</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <style>
+    body { font-family: 'Pretendard', sans-serif; }
+  </style>
+</head>
+<body class="bg-[#F0F4F8] min-h-screen p-6 text-[#2D3436]">
+  <div class="max-w-7xl mx-auto">
+    <header class="flex justify-between items-center mb-8 bg-[#4D96FF] p-5 px-8 rounded-[24px] shadow-md border-none">
+      <div>
+        <h1 class="text-2xl font-extrabold text-white tracking-tight">퀴즈쇼 관리자 패널</h1>
+        <p class="text-white text-opacity-90 text-sm mt-1">이 창에서 학생 명단과 퀴즈를 관리하고 화면을 제어하세요.</p>
+      </div>
+      <a href="/index.html" target="_blank" class="px-5 py-3 bg-white text-[#4D96FF] hover:bg-gray-50 font-bold rounded-xl shadow transition-colors flex items-center gap-2">
+        📺 학생용 화면 열기
+      </a>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      
+      <!-- 좌측: 입력 폼 -->
+      <div class="space-y-6">
+        <!-- 명단 입력 -->
+        <div class="bg-white p-6 rounded-[24px] shadow-[0_10px_25px_rgba(0,0,0,0.05)] border border-[rgba(0,0,0,0.05)]">
+          <h2 class="text-xl font-bold text-[#4D96FF] mb-2 flex items-center gap-2">
+            <span class="text-xl">📝</span> 
+            학생 명단 입력
+          </h2>
+          <p class="text-sm text-slate-500 mb-4 ml-8">줄바꿈으로 구분하여 이름을 입력하세요.</p>
+          <textarea id="student-input" rows="5" class="w-full border-2 border-[#EDF2F7] rounded-[12px] p-4 text-sm focus:ring-0 focus:border-[#4D96FF] outline-none resize-y transition-colors" placeholder="홍길동&#10;김철수&#10;이영희"></textarea>
+          <button onclick="saveStudents()" class="mt-4 w-full px-4 py-3 bg-[#4D96FF] hover:opacity-90 text-white font-bold rounded-[12px] shadow-sm transition-opacity">
+            명단 저장 및 점수판 반영
+          </button>
+        </div>
+
+        <!-- 퀴즈 입력 -->
+        <div class="bg-white p-6 rounded-[24px] shadow-[0_10px_25px_rgba(0,0,0,0.05)] border border-[rgba(0,0,0,0.05)]">
+          <h2 class="text-xl font-bold text-[#4D96FF] mb-2 flex items-center gap-2">
+            <span class="text-xl">❓</span> 
+            퀴즈 일괄 등록
+          </h2>
+          <p class="text-sm text-slate-500 mb-4 ml-8">"질문|정답" 형식으로 한 줄에 하나씩 입력하세요.</p>
+          <textarea id="quiz-input" rows="8" class="w-full border-2 border-[#EDF2F7] rounded-[12px] p-4 text-sm focus:ring-0 focus:border-[#4D96FF] outline-none resize-y transition-colors" placeholder="대한민국의 수도는?|서울&#10;가장 큰 행성은?|목성"></textarea>
+          <button onclick="saveQuizzes()" class="mt-4 w-full px-4 py-3 bg-[#4D96FF] hover:opacity-90 text-white font-bold rounded-[12px] shadow-sm transition-opacity">
+            퀴즈 등록하기
+          </button>
+        </div>
+      </div>
+
+      <!-- 우측: 컨트롤 및 점수판 -->
+      <div class="space-y-6">
+        <!-- 퀴즈 컨트롤 -->
+        <div class="bg-white p-6 rounded-[24px] shadow-[0_10px_25px_rgba(0,0,0,0.05)] border border-[rgba(0,0,0,0.05)]">
+          <h2 class="text-xl font-bold text-[#4D96FF] mb-6 flex items-center gap-2">
+            <span class="text-xl">🕹️</span> 
+            퀴즈 제어보드
+          </h2>
+          <div id="quiz-list-container" class="space-y-3 max-h-80 overflow-y-auto pr-2 custom-scrollbar">
+            <!-- 퀴즈 목록 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 학생 점수판 -->
+        <div class="bg-white p-6 rounded-[24px] shadow-[0_10px_25px_rgba(0,0,0,0.05)] border border-[rgba(0,0,0,0.05)]">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-xl font-bold text-[#4D96FF] flex items-center gap-2">
+              <span class="text-xl">🏆</span> 
+              학생 점수판
+            </h2>
+            <button onclick="resetScores()" class="text-sm text-[#FF6B6B] bg-[#FFD93D] hover:opacity-90 font-bold px-3 py-1 rounded-[8px] transition-opacity">전체 초기화</button>
+          </div>
+          <div id="scoreboard-container" class="space-y-2 max-h-96 overflow-y-auto pr-2 custom-scrollbar">
+            <!-- 점수판 렌더링 -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    window.onload = () => {
+      loadInitialData();
+    };
+
+    function loadInitialData() {
+      const students = JSON.parse(localStorage.getItem('quiz_students') || '[]');
+      document.getElementById('student-input').value = students.map(s => s.name).join('\n');
+      renderScoreboard(students);
+
+      const quizzes = JSON.parse(localStorage.getItem('quiz_list') || '[]');
+      document.getElementById('quiz-input').value = quizzes.map(q => `${q.q}|${q.a}`).join('\n');
+      renderQuizList(quizzes);
+    }
+
+    // --- 명단 및 점수 관리 ---
+    function saveStudents() {
+      const input = document.getElementById('student-input').value;
+      const names = input.split('\n').map(n => n.trim()).filter(n => n);
+      
+      let existing = JSON.parse(localStorage.getItem('quiz_students') || '[]');
+      let newStudents = names.map(name => {
+        const found = existing.find(e => e.name === name);
+        return { name: name, score: found ? found.score : 0 };
+      });
+      
+      localStorage.setItem('quiz_students', JSON.stringify(newStudents));
+      renderScoreboard(newStudents);
+    }
+
+    function handleUpdateScore(btn, delta) {
+      const name = btn.getAttribute('data-name');
+      let students = JSON.parse(localStorage.getItem('quiz_students') || '[]');
+      const index = students.findIndex(s => s.name === name);
+      if (index !== -1) {
+        students[index].score += delta;
+        localStorage.setItem('quiz_students', JSON.stringify(students));
+        renderScoreboard(students);
+      }
+    }
+
+    function resetScores() {
+      if(!confirm('모든 학생의 점수를 0으로 초기화하시겠습니까?')) return;
+      let students = JSON.parse(localStorage.getItem('quiz_students') || '[]');
+      students.forEach(s => s.score = 0);
+      localStorage.setItem('quiz_students', JSON.stringify(students));
+      renderScoreboard(students);
+    }
+
+    function renderScoreboard(students) {
+      const container = document.getElementById('scoreboard-container');
+      if (!students || students.length === 0) {
+        container.innerHTML = '<p class="text-sm text-slate-400 text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 명단이 없습니다.</p>';
+        return;
+      }
+
+      // 점수 내림차순 정렬
+      const sorted = [...students].sort((a, b) => b.score - a.score);
+
+      container.innerHTML = sorted.map((student, idx) => `
+        <div class="flex items-center justify-between p-3 bg-[#F8FAFC] rounded-[12px] border border-[#EDF2F7] hover:border-[#4D96FF] transition-colors">
+          <div class="flex items-center gap-3">
+            <span class="w-6 text-center font-bold ${idx < 3 ? 'text-[#4D96FF]' : 'text-slate-400'}">${idx + 1}</span>
+            <span class="font-bold text-[#2D3436] text-lg">${student.name}</span>
+            <span class="px-3 py-1 bg-[#4D96FF] bg-opacity-10 text-[#4D96FF] text-sm font-extrabold rounded-[8px]">${student.score} 점</span>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="handleUpdateScore(this, 1)" data-name="${student.name.replace(/"/g, '&quot;')}" class="w-8 h-8 flex items-center justify-center bg-[#6BCB77] hover:opacity-90 text-white rounded-full font-bold text-xl transition-opacity">+</button>
+            <button onclick="handleUpdateScore(this, -1)" data-name="${student.name.replace(/"/g, '&quot;')}" class="w-8 h-8 flex items-center justify-center bg-[#FF6B6B] hover:opacity-90 text-white rounded-full font-bold text-xl transition-opacity">-</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- 퀴즈 관리 ---
+    function saveQuizzes() {
+      const input = document.getElementById('quiz-input').value;
+      const lines = input.split('\n').map(l => l.trim()).filter(l => l);
+      
+      let quizzes = lines.map(line => {
+        const parts = line.split('|');
+        return { 
+          q: parts[0]?.trim() || '', 
+          a: parts[1]?.trim() || '' 
+        };
+      });
+      
+      localStorage.setItem('quiz_list', JSON.stringify(quizzes));
+      renderQuizList(quizzes);
+    }
+
+    function handleSendQuiz(btn) {
+      const q = btn.getAttribute('data-q');
+      const a = btn.getAttribute('data-a');
+      const state = { question: q, answer: a, timestamp: Date.now() };
+      localStorage.setItem('quiz_current_state', JSON.stringify(state));
+      
+      // UI 피드백
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '✅ 전송 완료';
+      btn.classList.add('bg-[#6BCB77]');
+      btn.classList.remove('bg-[#4D96FF]');
+      
+      setTimeout(() => {
+        btn.innerHTML = originalText;
+        btn.classList.remove('bg-[#6BCB77]');
+        btn.classList.add('bg-[#4D96FF]');
+      }, 1500);
+    }
+
+    function renderQuizList(quizzes) {
+      const container = document.getElementById('quiz-list-container');
+      if (!quizzes || quizzes.length === 0) {
+        container.innerHTML = '<p class="text-sm text-slate-400 text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-200">등록된 퀴즈가 없습니다.</p>';
+        return;
+      }
+
+      container.innerHTML = quizzes.map((quiz, idx) => `
+        <div class="flex flex-col gap-3 p-4 bg-[#F8FAFC] rounded-[12px] border border-[#EDF2F7] hover:border-[#4D96FF] transition-colors">
+          <div class="flex justify-between items-start gap-4">
+            <div class="flex-1">
+              <p class="font-bold text-[#2D3436] text-lg"><span class="text-[#4D96FF] mr-1">Q${idx + 1}.</span> ${quiz.q}</p>
+              <p class="text-sm text-[#6BCB77] mt-1 font-bold bg-[#E7F9ED] inline-block px-3 py-1 rounded-[8px]">A: ${quiz.a}</p>
+            </div>
+            <button onclick="handleSendQuiz(this)" data-q="${quiz.q.replace(/"/g, '&quot;')}" data-a="${quiz.a.replace(/"/g, '&quot;')}" class="px-4 py-2 bg-[#4D96FF] hover:opacity-90 text-white text-sm font-bold rounded-[12px] transition-opacity whitespace-nowrap flex items-center gap-1">
+              ▶ 화면 전송
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
